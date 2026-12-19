@@ -83,7 +83,7 @@
     const date = new Intl.DateTimeFormat('en-CA', {
       timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
     });
-    const kannada = language === 'kn-IN';
+    const localized = language !== 'en-US';
     const time = new Intl.DateTimeFormat('en-US', { timeZone: timezone, hour: 'numeric', minute: '2-digit' });
     const monthDay = new Intl.DateTimeFormat('en-US', { timeZone: timezone, month: 'short', day: 'numeric' });
     const dateTime = new Intl.DateTimeFormat(language, {
@@ -93,7 +93,7 @@
       const instant = new Date(Math.round(seconds / 60) * 60000);
       const parts = Object.fromEntries(date.formatToParts(instant).map(({ type, value }) => [type, value]));
       const localDay = `${parts.year}-${parts.month}-${parts.day}`;
-      if (kannada && localDay !== day) return `${time.format(instant)}, ${monthDay.format(instant)}`;
+      if (localized && localDay !== day) return `${time.format(instant)}, ${monthDay.format(instant)}`;
       return (localDay === day ? time : dateTime).format(instant);
     };
     const list = document.createElement('dl');

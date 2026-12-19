@@ -111,7 +111,10 @@
   const phrases = new RegExp('\\b(?:' + tokens.join('|') + ')(?![A-Za-z])', 'g');
   const storage = 'panchanga.language';
   let language = 'en';
-  try { if (localStorage.getItem(storage) === 'kn') language = 'kn'; } catch {}
+  try {
+    const saved = localStorage.getItem(storage);
+    if (saved === 'kn' || saved === 'sa') language = saved;
+  } catch {}
   const originals = new WeakMap();
   function translateObservance(text) {
     const sankramana = /^Observe (.+ Sankramana) today\. Refer to the Punya Kala and Maha Punya Kala timings below for spiritual activities\.$/.exec(text);
@@ -120,6 +123,7 @@
       : text);
   }
   function translate(text, field) {
+    if (language === 'sa') return window.sanskritLanguage.translate(text, field);
     if (language !== 'kn') return text;
     const skipFast = /^Do not observe Upavaasa today\. Today is Dashami Viddha\. Observe Upavaasa on (\d{1,2})-([A-Z][a-z]{2})-(\d{2,4})( on Dwadashi)?\.$/.exec(text);
     if (skipFast) {
@@ -142,24 +146,28 @@
       const original = originals.get(node) ?? node.data;
       originals.set(node, original);
       const parent = node.parentElement;
-      const aradhane = language === 'kn' && parent.closest('.aradhane-events');
-      if (aradhane) {
+      const aradhane = parent.closest('.aradhane-events');
+      if (language === 'sa' && aradhane) {
+        node.data = window.sanskritLanguage.aradhaneName(original);
+      } else if (language === 'kn' && aradhane) {
         const name = /^\s*\((.+)\)$/.exec(original);
         const dictionary = window.kannadaAradhane;
         node.data = dictionary?.[original] ?? (name && dictionary?.[name[1]] ?
           ` (${dictionary[name[1]]})` : translate(original));
       } else if (parent.matches('article:not(.ekadashi-event) p:not(.event-details)')) {
-        node.data = language === 'kn' ? translateObservance(original) : original;
+        node.data = language === 'sa' ? window.sanskritLanguage.translateObservance(original) :
+          language === 'kn' ? translateObservance(original) : original;
       } else {
         node.data = translate(original, parent.dataset.calendarField);
       }
     }
   }
   window.calendarLanguage = {
-    get locale() { return language === 'kn' ? 'kn-IN' : 'en-US'; },
+    get locale() { return language === 'sa' ? 'sa-IN' : language === 'kn' ? 'kn-IN' : 'en-US'; },
     translate,
     translateObservance(text) {
-      return language === 'kn' ? translateObservance(text) : text;
+      return language === 'sa' ? window.sanskritLanguage.translateObservance(text) :
+        language === 'kn' ? translateObservance(text) : text;
     },
     localize,
     init(refresh) {
